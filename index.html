@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Ракета и Земля — мини Spaceflight Simulator</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="controls">
+    <div class="pad reset">
+      <button class="btn small" data-reset aria-label="Сброс">↺</button>
+    </div>
+    <div class="pad zoom">
+      <button class="btn small" data-zoom="in" aria-label="Приблизить">+</button>
+      <button class="btn small" data-zoom="out" aria-label="Отдалить">−</button>
+    </div>
+    <div class="pad left">
+      <button class="btn rot" data-control="left" aria-label="Повернуть влево">◀</button>
+      <button class="btn rot" data-control="right" aria-label="Повернуть вправо">▶</button>
+    </div>
+    <div class="pad right">
+      <button class="btn thrust" data-control="thrust" aria-label="Тяга">🔥</button>
+    </div>
+  </div>
+  <div id="hint">W / ↑ — газ &nbsp;·&nbsp; A/D / ← → — поворот &nbsp;·&nbsp; R — сброс &nbsp;·&nbsp; колесо / + − — зум</div>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -12,14 +12,16 @@
   };
 
   // ===== Детали ракеты =====
+  const SEP_TEX = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="14" viewBox="0 0 64 14"><rect x="1" y="3" width="62" height="8" rx="2" fill="#2b3547"/><rect x="1" y="3" width="62" height="8" rx="2" fill="none" stroke="#aab4c6" stroke-width="2"/></svg>');
   const PARTS = {
-    capsule:    { name: 'Капсула',      icon: '🛰️', tex: TEX.capsule,    layer: 0, mass: 1.2, fuel: 0,  thrust: 0 },
-    parachute:  { name: 'Парашют',      icon: '🪂', tex: TEX.parachute,  layer: -1, mass: 0.2, fuel: 0, thrust: 0 },
+    capsule:    { name: 'Капсула',      icon: '🛰️', tex: TEX.capsule,    layer: -1, mass: 1.2, fuel: 0,  thrust: 0 },
+    parachute:  { name: 'Парашют',      icon: '🪂', tex: TEX.parachute,  layer: -2, mass: 0.2, fuel: 0, thrust: 0 },
+    heatshield: { name: 'Тепловой щит', icon: '🛡️', tex: TEX.heatshield, layer: 0,  mass: 0.3, fuel: 0,  thrust: 0 },
     tank:       { name: 'Топливный бак', icon: '⛽', tex: TEX.tank,       layer: 1, mass: 0.4, fuel: 20, thrust: 0 },
+    separator:  { name: 'Разделитель',  icon: '⏏', tex: SEP_TEX,         layer: 1.5, mass: 0.15, fuel: 0, thrust: 0 },
     engine:     { name: 'Двигатель',    icon: '🔥', tex: TEX.engine,     layer: 2, mass: 0.5, fuel: 0,  thrust: 120 },
-    heatshield: { name: 'Тепловой щит', icon: '🛡️', tex: TEX.heatshield, layer: 3, mass: 0.3, fuel: 0,  thrust: 0 },
   };
-  const PART_ORDER = ['parachute', 'capsule', 'tank', 'engine', 'heatshield'];
+  const PART_ORDER = ['parachute', 'capsule', 'heatshield', 'tank', 'separator', 'engine'];
 
   // ===== Мир и физика =====
   const EARTH_R = 50;
@@ -31,9 +33,9 @@
   const SOFT_LAND_SPEED = 8;
   const ROCKET_W = 14;
   const ATM_H = 45;
-  const ATM_DENSITY0 = 0.14;
+  const ATM_DENSITY0 = 0.18;
   const DRAG_AREA = 0.6;
-  const REENTRY_SPEED = 150;
+  const REENTRY_SPEED = 70;
   const CHUTE_VT = 6;            // терминальная скорость с парашютом
 
   const canvas = document.getElementById('game');
@@ -110,12 +112,14 @@
   }
 
   // ===== Загрузка текстур =====
-  for (const k in TEX) {
+  function loadImage(src) {
     const img = new Image();
     img.onload = () => { img.loaded = true; };
-    img.src = TEX[k];
-    images[k] = img;
+    img.src = src;
+    return img;
   }
+  for (const k in TEX) images[k] = loadImage(TEX[k]);
+  for (const k in PARTS) if (!images[k]) images[k] = loadImage(PARTS[k].tex);
 
   // ===== Земля (пре-рендер) =====
   const planet = makePlanet(512);
@@ -232,7 +236,7 @@
     buildRocketEl.innerHTML = '';
     buildParts.forEach((type, i) => {
       const img = document.createElement('img');
-      img.src = TEX[type];
+      img.src = PARTS[type].tex;
       img.title = PARTS[type].name + ' (тап — убрать)';
       img.addEventListener('click', () => removePartAt(i));
       buildRocketEl.appendChild(img);
@@ -309,6 +313,7 @@
     if (e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') { if (mode === 'fly') reset(); return; }
     if (e.key === 'm' || e.key === 'M' || e.key === 'ь' || e.key === 'Ь') { if (mode === 'fly') { mapMode = !mapMode; mapHintEl.style.display = mapMode ? 'block' : 'none'; } return; }
     if (e.key === 'p' || e.key === 'P' || e.key === 'з' || e.key === 'З') { if (mode === 'fly') deployChute(); return; }
+    if (e.key === 'x' || e.key === 'X' || e.key === 'ч' || e.key === 'Ч') { if (mode === 'fly') stage(); return; }
     if (e.key === 'Escape') { achEl.classList.add('hidden'); return; }
     if (e.key === '+' || e.key === '=') { cam.zoom = Math.min(24, cam.zoom * 1.15); return; }
     if (e.key === '-' || e.key === '_') { cam.zoom = Math.max(2, cam.zoom / 1.15); return; }
@@ -347,6 +352,7 @@
   document.querySelectorAll('[data-reset]').forEach((btn) => btn.addEventListener('click', () => { if (mode === 'fly') reset(); }));
   document.querySelectorAll('[data-map]').forEach((btn) => btn.addEventListener('click', () => { mapMode = !mapMode; mapHintEl.style.display = mapMode ? 'block' : 'none'; }));
   document.querySelectorAll('[data-chute]').forEach((btn) => btn.addEventListener('click', () => { if (mode === 'fly') deployChute(); }));
+  document.querySelectorAll('[data-stage]').forEach((btn) => btn.addEventListener('click', () => { if (mode === 'fly') stage(); }));
   document.querySelectorAll('[data-ach]').forEach((btn) => btn.addEventListener('click', toggleAchievements));
   achCloseEl.addEventListener('click', () => achEl.classList.add('hidden'));
   window.addEventListener('wheel', (e) => {
@@ -354,12 +360,19 @@
     cam.zoom = e.deltaY < 0 ? Math.min(24, cam.zoom * 1.1) : Math.max(2, cam.zoom / 1.1);
   }, { passive: false });
 
-  // ===== Парашют =====
+  // ===== Парашют и ступени =====
   function deployChute() {
     if (crashed || rocket.state !== 'flying') return;
     if (!hasPart(rocket.parts, 'parachute')) return;
     rocket.chute = true;
     flight.parachuteUsed = true;
+  }
+  function stage() {
+    if (crashed || rocket.state !== 'flying') return;
+    const idx = rocket.parts.map(p => p.type).lastIndexOf('separator');
+    if (idx < 0) return;
+    rocket.parts = rocket.parts.slice(0, idx);
+    spawnBurst(20);
   }
 
   // ===== Атмосфера =====
@@ -564,7 +577,7 @@
       const ar = (EARTH_R + ATM_H) * cam.zoom;
       const g = ctx.createRadialGradient(p.x, p.y, pr, p.x, p.y, ar);
       g.addColorStop(0, 'rgba(120,190,255,0)');
-      g.addColorStop(0.6, 'rgba(120,190,255,0.16)');
+      g.addColorStop(0.6, 'rgba(120,190,255,0.3)');
       g.addColorStop(1, 'rgba(120,190,255,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(p.x, p.y, ar, 0, Math.PI * 2); ctx.fill();
@@ -645,16 +658,42 @@
   }
 
   function drawChute(h) {
-    const img = images.parachute;
-    if (img && img.loaded && img.naturalWidth) {
-      const cw = ROCKET_W * 2.4;
-      const ch = cw * (img.naturalHeight / img.naturalWidth);
-      const sway = Math.sin(performance.now() / 300) * ROCKET_W * 0.15;
-      ctx.save();
-      ctx.translate(sway, -h / 2 - ch * 0.8);
-      ctx.drawImage(img, -cw / 2, -ch / 2, cw, ch);
-      ctx.restore();
+    const top = -h / 2;
+    const cw = ROCKET_W * 1.6;                 // ширина купола
+    const cy = top - ROCKET_W * 0.9;           // нижняя кромка купола
+    const sway = Math.sin(performance.now() / 400) * ROCKET_W * 0.05;
+    ctx.save();
+    ctx.translate(sway, 0);
+    // купол (верхняя полуокружность)
+    const g = ctx.createLinearGradient(0, cy - cw / 2, 0, cy);
+    g.addColorStop(0, '#eef1f8');
+    g.addColorStop(1, '#c2cbd9');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, cy, cw / 2, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(70,85,105,0.9)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // сегменты купола
+    ctx.beginPath();
+    for (let i = 1; i <= 3; i++) {
+      const x = -cw / 2 + cw * i / 4;
+      ctx.moveTo(0, cy - cw / 2);
+      ctx.lineTo(x, cy);
     }
+    ctx.stroke();
+    // стропы к ракете
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-cw / 2, cy);
+    ctx.lineTo(-ROCKET_W * 0.3, top);
+    ctx.moveTo(cw / 2, cy);
+    ctx.lineTo(ROCKET_W * 0.3, top);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawParticles() {
@@ -706,10 +745,15 @@
     else if (rocket.state === 'flying') { ctx.fillStyle = '#8fd8ff'; ctx.fillText('ПОЛЁТ', W - 16, 20); }
     ctx.textAlign = 'left';
 
+    let sy = 128;
+    ctx.font = '700 14px system-ui, sans-serif';
+    if (alt < ATM_H) {
+      ctx.fillStyle = '#9fd0ff';
+      ctx.fillText('🌫 атмосфера', 24, sy); sy += 18;
+    }
     if (rocket.chute) {
       ctx.fillStyle = '#9ff0b8';
-      ctx.font = '700 14px system-ui, sans-serif';
-      ctx.fillText('🪂 парашют раскрыт', 24, 112);
+      ctx.fillText('🪂 парашют раскрыт', 24, sy);
     }
 
     if (crashed) {

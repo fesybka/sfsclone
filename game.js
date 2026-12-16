@@ -604,6 +604,7 @@
     ctx.save();
     ctx.translate(s.x, s.y);
     ctx.rotate(rocket.angle);
+    ctx.scale(cam.zoom, cam.zoom);
 
     // пламя двигателя
     if (input.thrust && computeStats(rocket.parts).fuel > 0) drawFlame(h);

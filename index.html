@@ -9,24 +9,53 @@
 <body>
   <canvas id="game"></canvas>
 
+  <!-- ===== Экран сборки ракеты ===== -->
+  <div id="build">
+    <h1>Сборка ракеты</h1>
+    <div id="build-stats"></div>
+    <div id="build-rocket"></div>
+    <div id="build-parts"></div>
+    <button id="build-launch">🚀 ЗАПУСК</button>
+    <div id="build-hint">Нажимай на деталь снизу, чтобы добавить в ракету. Тап по детали ракеты — убрать.</div>
+  </div>
+
+  <!-- ===== Кнопки во время полёта ===== -->
   <div id="controls">
     <div class="pad reset">
       <button class="btn small" data-reset aria-label="Сброс">↺</button>
+      <button class="btn small" data-ach aria-label="Достижения">🏆</button>
     </div>
     <div class="pad zoom">
       <button class="btn small" data-zoom="in" aria-label="Приблизить">+</button>
       <button class="btn small" data-zoom="out" aria-label="Отдалить">−</button>
+      <button class="btn small" data-map aria-label="Карта">🗺</button>
     </div>
     <div class="pad left">
       <button class="btn rot" data-control="left" aria-label="Повернуть влево">◀</button>
       <button class="btn rot" data-control="right" aria-label="Повернуть вправо">▶</button>
     </div>
     <div class="pad right">
+      <button class="btn small" data-stage aria-label="Отделить ступень">⏏</button>
       <button class="btn thrust" data-control="thrust" aria-label="Тяга">🔥</button>
     </div>
   </div>
 
-  <div id="hint">W / ↑ — газ &nbsp;·&nbsp; A/D / ← → — поворот &nbsp;·&nbsp; R — сброс &nbsp;·&nbsp; колесо / + − — зум</div>
+  <!-- ===== Карта ===== -->
+  <div id="map-hint">КАРТА — нажми M или 🗺, чтобы вернуться</div>
+
+  <!-- ===== Достижения ===== -->
+  <div id="ach" class="hidden">
+    <div id="ach-panel">
+      <h2>🏆 Достижения</h2>
+      <div id="ach-list"></div>
+      <button id="ach-close">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- ===== Тосты (уведомления) ===== -->
+  <div id="toasts"></div>
+
+  <div id="hint">W/↑ — газ · A/D/←→ — поворот · M — карта · X — ступень · R — сброс</div>
 
   <script src="game.js"></script>
 </body>

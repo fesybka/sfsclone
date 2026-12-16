@@ -574,10 +574,10 @@
     ctx.restore();
 
     if (mode === 'fly') {
-      const ar = (EARTH_R + ATM_H) * cam.zoom;
+      const ar = pr * 1.18;
       const g = ctx.createRadialGradient(p.x, p.y, pr, p.x, p.y, ar);
       g.addColorStop(0, 'rgba(120,190,255,0)');
-      g.addColorStop(0.6, 'rgba(120,190,255,0.3)');
+      g.addColorStop(0.35, 'rgba(120,190,255,0.55)');
       g.addColorStop(1, 'rgba(120,190,255,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(p.x, p.y, ar, 0, Math.PI * 2); ctx.fill();
